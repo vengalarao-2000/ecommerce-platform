@@ -4,16 +4,18 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.vengalarao.enterprise_order_platform.entity.OrderStatus;
+
 public class OrderResponse {
     private Long id;
     private Long customerId;
     private LocalDateTime orderDate;
     private BigDecimal totalAmount;
-    private String status;
+    private OrderStatus status;
     private List<OrderItemResponse> items;
     public OrderResponse() {
     }
-    public OrderResponse(Long id, Long customerId, LocalDateTime orderDate, BigDecimal totalAmount, String status,
+    public OrderResponse(Long id, Long customerId, LocalDateTime orderDate, BigDecimal totalAmount, OrderStatus status,
             List<OrderItemResponse> items) {
         this.id = id;
         this.customerId = customerId;
@@ -46,10 +48,10 @@ public class OrderResponse {
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
-    public String getStatus() {
+    public OrderStatus getStatus() {
         return status;
     }
-    public void setStatus(String status) {
+    public void setStatus(OrderStatus status) {
         this.status = status;
     }
     public List<OrderItemResponse> getItems() {

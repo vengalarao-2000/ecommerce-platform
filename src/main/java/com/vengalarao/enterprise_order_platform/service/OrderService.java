@@ -6,21 +6,31 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.vengalarao.enterprise_order_platform.dto.CreateOrderItemRequest;
 import com.vengalarao.enterprise_order_platform.dto.CreateOrderRequest;
 import com.vengalarao.enterprise_order_platform.dto.OrderItemResponse;
+import com.vengalarao.enterprise_order_platform.dto.OrderPageResponse;
 import com.vengalarao.enterprise_order_platform.dto.OrderResponse;
+import com.vengalarao.enterprise_order_platform.dto.UpdateOrderStatusRequest;
 import com.vengalarao.enterprise_order_platform.entity.Customer;
 import com.vengalarao.enterprise_order_platform.entity.Order;
 import com.vengalarao.enterprise_order_platform.entity.OrderItem;
+import com.vengalarao.enterprise_order_platform.entity.OrderStatus;
 import com.vengalarao.enterprise_order_platform.entity.Product;
 import com.vengalarao.enterprise_order_platform.exception.CustomerInactiveException;
 import com.vengalarao.enterprise_order_platform.exception.CustomerNotFoundException;
 import com.vengalarao.enterprise_order_platform.exception.InsufficientStockException;
 import com.vengalarao.enterprise_order_platform.exception.OrderNotFoundException;
+import com.vengalarao.enterprise_order_platform.exception.OrderStatusTransitionNotAllowedException;
 import com.vengalarao.enterprise_order_platform.exception.ProductInactiveException;
 import com.vengalarao.enterprise_order_platform.exception.ProductNotFoundException;
 import com.vengalarao.enterprise_order_platform.repository.CustomerRepository;
@@ -119,7 +129,7 @@ public class OrderService {
         order.setCustomer(customer);
         order.setOrderDate(LocalDateTime.now());
         order.setTotalAmount(totalAmount);
-        order.setStatus("CREATED");
+        order.setStatus(OrderStatus.CREATED);
         //save the order first, this will generate order_id, since order_items.order_id is NOT NULL we need order_id before saving order item and set it.
         Order savedOrder = orderRepository.save(order);
 
@@ -145,13 +155,157 @@ public class OrderService {
         return mapToResponse(order, order.getOrderItems());
     }
 
-    @Transactional(readOnly = true)
+    /* @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllWithDetails();
         //Map each Order into OrderResponse before returning.
         return orders.stream()
                     .map(order -> mapToResponse(order, order.getOrderItems()))
                     .toList();
+    } */
+
+    @Transactional(readOnly = true)
+    public OrderPageResponse getAllOrders(
+        int page,
+        int size,
+        String sortBy,
+        String direction
+    ) {
+        if(!direction.equalsIgnoreCase("desc") && !direction.equalsIgnoreCase("asc")){
+            //direction is other than asc or desc
+            throw new IllegalArgumentException("Sort direction must be either 'asc' or 'desc'");
+        }
+
+        Sort.Direction sortDirection = direction.equalsIgnoreCase("desc")
+                                        ? Sort.Direction.DESC
+                                        : Sort.Direction.ASC;
+
+        List<String> allowedSortBy = List.of("id", "orderDate", "totalAmount", "status");
+        if(!allowedSortBy.contains(sortBy)) {
+            throw new IllegalArgumentException("Invalid sort field: " + sortBy);
+        }
+
+        //start by defining sortDirection and Pageable.
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+        
+        //1. Fetch Paginated order IDs.
+        //2. As pagiation is being we need to get the total count, so count(*) will also be executed to find this.
+        Page<Long> orderIdPage = orderRepository.findOrderIds(pageable);
+
+        //Extract Order Ids from oorderIdPage using the getContent()
+        List<Long> orderIds = orderIdPage.getContent();
+
+        //handle empty page case before calling the IN (:ids) query
+        if(orderIds.isEmpty()) {
+            return new OrderPageResponse(
+                List.of(),
+                orderIdPage.getNumber(),
+                orderIdPage.getSize(),
+                orderIdPage.getTotalElements(),
+                orderIdPage.getTotalPages(),
+                orderIdPage.isFirst(),
+                orderIdPage.isLast()
+            );
+        }
+
+        //3.Fetch the full details of those Ids
+        List<Order> detailedOrders = orderRepository.findAllWithDetailsByIds(orderIds);
+        //To preserve the order of orderIds we'll use a Map
+        Map<Long, Order> ordersById = detailedOrders.stream()
+                                                    .collect(Collectors.toMap(Order::getId, order -> order));
+        //Rebuild the ordered list using original IDs.
+        List<OrderResponse> responses = orderIds.stream()
+                                                .map(ordersById::get) //gets the associated orders with orderId.
+                                                .map(order -> mapToResponse(order, order.getOrderItems()))
+                                                .toList();
+        return new OrderPageResponse(
+            responses,
+            orderIdPage.getNumber(),
+            orderIdPage.getSize(),
+            orderIdPage.getTotalElements(),
+            orderIdPage.getTotalPages(),
+            orderIdPage.isFirst(),
+            orderIdPage.isLast()
+        );
+
+/*      Flow::   
+        Query 1
+        Page<Order>
+        ↓
+        IDs in correct requested order
+        [8, 5, 2]
+
+        Query 2
+        Fetch complete object graph (Join Query in Repo JPQL)
+        possibly [2, 8, 5]
+
+        Java reordering (Using Map)
+        ↓
+        [8, 5, 2]
+
+        Map to OrderResponse */
+
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrdersByCustomerId(Long customerId) {
+        //Throw an exception when specified customer doesn't exist
+        customerRepository.findById(customerId).orElseThrow(() -> new CustomerNotFoundException("Customer with id " + customerId + " not found"));
+
+        //Fetch the orders associated with this customer, if DB returns no orders then return an empty list telling that this customer has no orders placed.
+        List<Order> orders = orderRepository.findByCustomerIdWithDetails(customerId);
+
+        return orders.stream()
+                     .map(order -> mapToResponse(order, order.getOrderItems()))
+                     .toList();
+
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrdersByStatus(String status) {
+        OrderStatus orderStatus;
+        //Convert string to enum i.e OrderStatus
+        try {
+            //During convertion if some other value is passed as a string to this method then IllegalArgumentException is thrown. Hence in such case catch block throw the exception and our GlobalExceptionHandler executes respective method from there.
+            orderStatus = OrderStatus.valueOf(status.toUpperCase());
+        }
+        catch(IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Invalid order status: " + status);
+        }
+
+        List<Order> orders = orderRepository.findByStatusWithDetails(orderStatus);
+        return orders.stream()
+                    .map(order -> mapToResponse(order, order.getOrderItems()))
+                    .toList();
+    }
+
+    @Transactional 
+    /* Does include the following operations:
+    valid transition -> 200 OK
+    invalid transition -> 409 CONFLICT
+    missing order -> 404 NOT FOUND 
+    invalid enum/request body -> 400 BAD REQUEST */
+    public OrderResponse updateOrderStatus(Long orderId, UpdateOrderStatusRequest request) {
+        //1. Find the orderId, return 404 if not found
+        Order order = orderRepository.findById(orderId)
+                                    .orElseThrow(() -> new OrderNotFoundException("Order with id " + orderId + " not found"));
+
+        OrderStatus current = order.getStatus();
+        OrderStatus nextStatus = request.getStatus();
+
+        //2. Check if valid transition from curr to nextStatus
+        //Update the order status and save the entity (as we have @Transactional hibernate automatically detects the changes to the entity and commits then accordingly, no need to explicitly save) and returned mapped response
+        if (!isValidTransition(current, nextStatus)) {
+            throw new OrderStatusTransitionNotAllowedException(
+                    "Order transition from " + current
+                    + " to " + nextStatus
+                    + " for order id " + orderId
+                    + " is not allowed"
+            );
+        }
+
+        order.setStatus(nextStatus);
+        return mapToResponse(order, order.getOrderItems());
     }
 
     private OrderResponse mapToResponse(Order savedOrder, List<OrderItem> savedOrderItems) {
@@ -177,6 +331,17 @@ public class OrderService {
             savedOrder.getStatus(),
             itemResponses
         );
+    }
+
+    private boolean isValidTransition(OrderStatus current, OrderStatus next) {
+        //From Java 14+, switch directly evaluates to a boolean value
+        //This is a switch expression not a statement hence we are using semicolon at the end.
+        return switch(current) {
+            case CREATED -> next == OrderStatus.PROCESSING || next == OrderStatus.CANCELLED;
+            case PROCESSING -> next == OrderStatus.SHIPPED || next == OrderStatus.CANCELLED;
+            case SHIPPED -> next == OrderStatus.DELIVERED;
+            case DELIVERED, CANCELLED -> false;
+        };
     }
 
 }

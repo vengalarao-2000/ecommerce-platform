@@ -60,7 +60,7 @@ public class CustomerService {
         //Check sortBy word it must be one of the below
         List<String> allowedSortBy = List.of("id", "firstName", "lastName", "email");
 
-        if(!allowedSortBy.contains(sortBy.toLowerCase())) {
+        if(!allowedSortBy.contains(sortBy)) {
             //this prevent arguments like localhost:8080/api/customers?sortBy=salary from reaching Spring Data JPA.
             throw new IllegalArgumentException("Invalid sort field: " + sortBy);
         }

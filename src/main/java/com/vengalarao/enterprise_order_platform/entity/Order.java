@@ -7,6 +7,8 @@ import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -36,8 +38,9 @@ public class Order {
     private BigDecimal totalAmount;
 
     //length determines the size/limit of string-valued column
+    @Enumerated(EnumType.STRING) //Tells Hibernate to store values such as CREATED, PROCESSING, SHIPPED etc as Strings.
     @Column (nullable = false, length = 30)
-    private String status;
+    private OrderStatus status;
 
     @OneToMany (mappedBy = "order")
     private List<OrderItem> orderItems = new ArrayList<>();
@@ -45,7 +48,7 @@ public class Order {
     public Order() {
     }
 
-    public Order(Long id, Customer customer, LocalDateTime orderDate, BigDecimal totalAmount, String status) {
+    public Order(Long id, Customer customer, LocalDateTime orderDate, BigDecimal totalAmount, OrderStatus status) {
         this.id = id;
         this.customer = customer;
         this.orderDate = orderDate;
@@ -85,11 +88,11 @@ public class Order {
         this.totalAmount = totalAmount;
     }
 
-    public String getStatus() {
+    public OrderStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(OrderStatus status) {
         this.status = status;
     }
 
