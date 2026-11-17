@@ -1,14 +1,10 @@
 package com.vengalarao.enterprise_order_platform.exception;
 
-import java.net.http.HttpRequest;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.springframework.cglib.core.Local;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -17,7 +13,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.vengalarao.enterprise_order_platform.dto.ApiErrorResponse;
-import com.vengalarao.enterprise_order_platform.entity.Order;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -27,86 +22,85 @@ import jakarta.validation.ConstraintViolationException;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ProductAlreadyExistsException.class)
-    public ResponseEntity<ApiErrorResponse> handleProductAlreadyExists(ProductAlreadyExistsException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleProductAlreadyExists(ProductAlreadyExistsException exception,
+            HttpServletRequest request) {
         ApiErrorResponse errorResponse = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
-    //Spring throws MethodArgumentNotValidException when @Valid fails for a request body i.e name is blank || stockQuanity is negative
+    // Spring throws MethodArgumentNotValidException when @Valid fails for a request
+    // body i.e name is blank || stockQuanity is negative
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidMethodArgs(MethodArgumentNotValidException exception, HttpServletRequest request) {
-        //LinkedHashMap preserves the insertion order of key, value.
+    public ResponseEntity<ApiErrorResponse> handleInvalidMethodArgs(MethodArgumentNotValidException exception,
+            HttpServletRequest request) {
+        // LinkedHashMap preserves the insertion order of key, value.
         Map<String, String> fieldErrors = new LinkedHashMap<>();
-        for(FieldError entry : exception.getBindingResult().getFieldErrors()) {
+        for (FieldError entry : exception.getBindingResult().getFieldErrors()) {
             fieldErrors.put(entry.getField(), entry.getDefaultMessage());
         }
         ApiErrorResponse errorResponse = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            HttpStatus.BAD_REQUEST.getReasonPhrase(),
-            "Request Validation Failed",
-            request.getRequestURI(),
-            fieldErrors
-        );
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Request Validation Failed",
+                request.getRequestURI(),
+                fieldErrors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleProductNotFound(ProductNotFoundException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleProductNotFound(ProductNotFoundException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.NOT_FOUND.value(),
-            HttpStatus.NOT_FOUND.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(CustomerAlreadyExistsException.class)
-    public ResponseEntity<ApiErrorResponse> handleCustomerAlreadyExists(CustomerAlreadyExistsException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleCustomerAlreadyExists(CustomerAlreadyExistsException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(CustomerNotFoundException.class) 
-    public ResponseEntity<ApiErrorResponse> handleCustomerNotFound(CustomerNotFoundException exception, HttpServletRequest request) {
+    @ExceptionHandler(CustomerNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleCustomerNotFound(CustomerNotFoundException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.NOT_FOUND.value(),
-            HttpStatus.NOT_FOUND.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(
-        IllegalArgumentException exception,
-        HttpServletRequest request
-    ) {
+            IllegalArgumentException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.BAD_REQUEST.value(),
-            HttpStatus.BAD_REQUEST.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
@@ -115,7 +109,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleConstraintViolation(
             ConstraintViolationException exception,
             HttpServletRequest request) {
-        //As there might be multiple constraint validation violated, using streams to pick the first one.
+        // As there might be multiple constraint validation violated, using streams to
+        // pick the first one.
         String message = exception.getConstraintViolations()
                 .stream()
                 .map(ConstraintViolation::getMessage)
@@ -127,8 +122,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 message,
-                request.getRequestURI()
-        );
+                request.getRequestURI());
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -136,79 +130,74 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(CustomerInactiveException.class)
-    public ResponseEntity<ApiErrorResponse> handleCustomerInactiveException(CustomerInactiveException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleCustomerInactiveException(CustomerInactiveException exception,
+            HttpServletRequest request) {
         String message = exception.getMessage();
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            message,
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                message,
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(ProductInactiveException.class)
     public ResponseEntity<ApiErrorResponse> handleProductInactiveException(
-        ProductInactiveException exception,
-        HttpServletRequest request
-    ) {
+            ProductInactiveException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(InsufficientStockException.class)
     public ResponseEntity<ApiErrorResponse> handleInsufficientStockException(
-        InsufficientStockException exception,
-        HttpServletRequest request
-    ) {
+            InsufficientStockException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(OrderNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleOrderNotFoundException(OrderNotFoundException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleOrderNotFoundException(OrderNotFoundException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.NOT_FOUND.value(),
-            HttpStatus.NOT_FOUND.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(OrderStatusTransitionNotAllowedException.class)
     public ResponseEntity<ApiErrorResponse> handleOrderStatusTransitionNotAllowed(
-        OrderStatusTransitionNotAllowedException exception,
-        HttpServletRequest request
-    ) {
+            OrderStatusTransitionNotAllowedException exception,
+            HttpServletRequest request) {
         ApiErrorResponse response = new ApiErrorResponse(
-            LocalDateTime.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
-            exception.getMessage(),
-            request.getRequestURI()
-        );
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception,
@@ -219,8 +208,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 "Invalid request body or enum value",
-                request.getRequestURI()
-        );
+                request.getRequestURI());
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)

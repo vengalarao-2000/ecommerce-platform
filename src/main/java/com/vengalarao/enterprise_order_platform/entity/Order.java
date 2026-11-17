@@ -18,31 +18,38 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 //Tells JPA/Hibernate to treat this class as persistent entity and map it DB table.
-@Entity 
-//Explicitly tell hibernate to use this table "orders" instead of deriving the table name automatically.
-@Table (name = "orders")
+@Entity
+// Explicitly tell hibernate to use this table "orders" instead of deriving the
+// table name automatically.
+@Table(name = "orders")
 public class Order {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-    @ManyToOne 
+
+    @ManyToOne
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
     @Column(nullable = false)
     private LocalDateTime orderDate;
-    //prevision total number of digits stored to left and right of decimal point. scale means # of digits after (right of) decimal point.
+    // prevision total number of digits stored to left and right of decimal point.
+    // scale means # of digits after (right of) decimal point.
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
-    //length determines the size/limit of string-valued column
-    @Enumerated(EnumType.STRING) //Tells Hibernate to store values such as CREATED, PROCESSING, SHIPPED etc as Strings.
-    @Column (nullable = false, length = 30)
+    // length determines the size/limit of string-valued column
+    // Default strategy is ORDINAL which uses 0-based indexing based on the order
+    // defined in Enum definition, this dangerous because later we change the
+    // ordering in enum definition we might get unexpected results (Advs: indexing
+    // on nums is faster, takes less storage.)
+    @Enumerated(EnumType.STRING) // Tells Hibernate to store values such as CREATED, PROCESSING, SHIPPED etc as
+                                 // Strings.
+    @Column(nullable = false, length = 30)
     private OrderStatus status;
 
-    @OneToMany (mappedBy = "order")
+    @OneToMany(mappedBy = "order")
     private List<OrderItem> orderItems = new ArrayList<>();
 
     public Order() {
@@ -104,5 +111,4 @@ public class Order {
         this.orderItems = orderItems;
     }
 
-    
 }

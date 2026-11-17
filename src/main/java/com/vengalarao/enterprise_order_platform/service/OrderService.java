@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -302,6 +301,16 @@ public class OrderService {
                     + " for order id " + orderId
                     + " is not allowed"
             );
+        }
+
+        //Since cancellation is allowed from CREATED or PROCESSING, we restore the inventory stock in such case.
+        if(OrderStatus.CANCELLED == nextStatus) {
+            //restore stock for every item in this order.
+            for(OrderItem orderItem : order.getOrderItems()) {
+                Product product = orderItem.getProduct();
+                //current stock + orderItem quntity
+                product.setStockQuantity(product.getStockQuantity() + orderItem.getQuantity());
+            }
         }
 
         order.setStatus(nextStatus);

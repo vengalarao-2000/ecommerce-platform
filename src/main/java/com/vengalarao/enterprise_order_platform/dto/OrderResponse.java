@@ -13,8 +13,10 @@ public class OrderResponse {
     private BigDecimal totalAmount;
     private OrderStatus status;
     private List<OrderItemResponse> items;
+
     public OrderResponse() {
     }
+
     public OrderResponse(Long id, Long customerId, LocalDateTime orderDate, BigDecimal totalAmount, OrderStatus status,
             List<OrderItemResponse> items) {
         this.id = id;
@@ -24,43 +26,59 @@ public class OrderResponse {
         this.status = status;
         this.items = items;
     }
+
     public Long getId() {
         return id;
     }
+
     public void setId(Long id) {
         this.id = id;
     }
+
     public Long getCustomerId() {
         return customerId;
     }
+
     public void setCustomerId(Long customerId) {
         this.customerId = customerId;
     }
+
     public LocalDateTime getOrderDate() {
         return orderDate;
     }
+
     public void setOrderDate(LocalDateTime orderDate) {
         this.orderDate = orderDate;
     }
+
     public BigDecimal getTotalAmount() {
         return totalAmount;
     }
+
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
+
     public OrderStatus getStatus() {
         return status;
     }
+
     public void setStatus(OrderStatus status) {
         this.status = status;
     }
+
     public List<OrderItemResponse> getItems() {
         return items;
     }
+
     public void setItems(List<OrderItemResponse> items) {
         this.items = items;
     }
 
-    
-    
+    @Override
+    public String toString() {
+        return "OrderResponse [id=" + id + ", customerId=" + customerId + ", orderDate=" + orderDate + ", totalAmount="
+                + totalAmount + ", status=" + status + ", items=" + items + "]";
+    }
+
 }

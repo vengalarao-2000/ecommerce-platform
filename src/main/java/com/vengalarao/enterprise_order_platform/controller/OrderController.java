@@ -25,9 +25,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
-@RestController 
-@Validated //in order activate param validations.
-@RequestMapping ("/api/orders")
+@RestController
+@Validated // in order activate param validations.
+@RequestMapping("/api/orders")
 public class OrderController {
 
     private final OrderService orderService;
@@ -36,10 +36,9 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping 
+    @PostMapping
     public ResponseEntity<OrderResponse> createOrder(
-        @Valid @RequestBody CreateOrderRequest request
-    ) {
+            @Valid @RequestBody CreateOrderRequest request) {
         OrderResponse response = orderService.createOrder(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -50,29 +49,23 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-/*     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getAllOrders() {
-        List<OrderResponse> response = orderService.getAllOrders();
-        return ResponseEntity.ok(response);
-    } */
+    /*
+     * @GetMapping
+     * public ResponseEntity<List<OrderResponse>> getAllOrders() {
+     * List<OrderResponse> response = orderService.getAllOrders();
+     * return ResponseEntity.ok(response);
+     * }
+     */
 
     @GetMapping
     public ResponseEntity<OrderPageResponse> getAllOrders(
-        @RequestParam(defaultValue = "0")
-        @Min(value = 0, message = "Page number cannot be different")
-        int page,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "Page number cannot be negative") int page,
 
-        @RequestParam(defaultValue = "5")
-        @Min(value = 1, message = "Page size must be at least 1")
-        @Max(value = 100, message = "Page size cannot exceed 100")
-        int size,
+            @RequestParam(defaultValue = "5") @Min(value = 1, message = "Page size must be at least 1") @Max(value = 100, message = "Page size cannot exceed 100") int size,
 
-        @RequestParam(defaultValue = "id")
-        String sortBy,
+            @RequestParam(defaultValue = "id") String sortBy,
 
-        @RequestParam(defaultValue = "asc")
-        String direction
-    ) {
+            @RequestParam(defaultValue = "asc") String direction) {
         OrderPageResponse response = orderService.getAllOrders(page, size, sortBy, direction);
         return ResponseEntity.ok(response);
     }
@@ -88,11 +81,10 @@ public class OrderController {
     }
 
     @PatchMapping("/{id}/status")
-    //Update order status
+    // Update order status
     public ResponseEntity<OrderResponse> updateOrderStatus(
-        @PathVariable Long id,
-        @Valid @RequestBody UpdateOrderStatusRequest request
-    ) {
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateOrderStatusRequest request) {
         OrderResponse response = orderService.updateOrderStatus(id, request);
         return ResponseEntity.ok(response);
     }
