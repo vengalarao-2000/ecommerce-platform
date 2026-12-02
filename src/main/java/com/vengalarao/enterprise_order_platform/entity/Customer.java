@@ -8,15 +8,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
-
-@Entity 
-@Table (name = "customers")
+@Entity
+@Table(name = "customers")
 public class Customer {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Column(nullable = false, length = 100)
@@ -26,15 +27,22 @@ public class Customer {
     @Column(unique = true, nullable = false, length = 255)
     private String email;
     @Column(length = 20)
-    //By default nullable is true.
-    /* Don't use Long for phone as we don't perform any arithmetic on phone and we might also have country
-    code like +1, +91 so String is right choice.*/
+    // By default nullable is true.
+    /*
+     * Don't use Long for phone as we don't perform any arithmetic on phone and we
+     * might also have country
+     * code like +1, +91 so String is right choice.
+     */
     private String phone;
     @Column(nullable = false)
     private Boolean active = true;
 
     @OneToMany(mappedBy = "customer")
     private List<Order> orders = new ArrayList<>();
+
+    @OneToOne
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
 
     public Customer() {
 
@@ -105,9 +113,12 @@ public class Customer {
         this.orders = orders;
     }
 
-    
-      
+    public User getUser() {
+        return user;
+    }
 
-
+    public void setUser(User user) {
+        this.user = user;
+    }
 
 }

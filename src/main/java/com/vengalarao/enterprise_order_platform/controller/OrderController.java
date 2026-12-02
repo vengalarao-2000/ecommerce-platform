@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.catalina.connector.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -43,9 +44,13 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<OrderResponse> getOrder(@PathVariable Long id) {
-        OrderResponse response = orderService.getOrderById(id);
+    @GetMapping("/{orderId}")
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable Long orderId, Authentication authentication) {
+        // JWT Filter created the authentication using user.getEmail() as the principal
+        // authentication.getName() returns the logged in user's email.
+        String email = authentication.getName();
+
+        OrderResponse response = orderService.getOrderByIdForUser(orderId, email);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 

@@ -9,16 +9,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import javax.print.attribute.standard.Media;
-
-import org.h2.command.ddl.CreateAggregate;
-import org.hibernate.mapping.PrimaryKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.cglib.core.Local;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +36,9 @@ import com.vengalarao.enterprise_order_platform.repository.ProductRepository;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest // Full spring context
-@AutoConfigureMockMvc // Let's you hit real controller endpoints without starting a real server.
+// Attribute addFilters = false tells Do not apply the servlet filter chain for
+// this test class
+@AutoConfigureMockMvc(addFilters = false) // Let's you hit real controller endpoints without starting a real server.
 @ActiveProfiles("test") // Uses your H2 configuration real repositories are injected
 public class OrderIntegrationTest {
 
